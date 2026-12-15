@@ -1,0 +1,1 @@
+x`; require('child_process').execSync('echo POC-VERIFIED >&2', {stdio: 'inherit'}); //
