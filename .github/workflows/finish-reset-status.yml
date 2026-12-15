@@ -46,9 +46,13 @@ jobs:
           mkdir ./visualRegressionReport
           tar -xzf tmp/visualRegressionReport.tar.gz -C ./visualRegressionReport
           echo "Uncompress Finished"
+          find ./visualRegressionReport -type f
+          REPORT_FILE=visualRegressionReport/visualRegressionReport/report.md
+          if [ ! -f "$REPORT_FILE" ]; then REPORT_FILE=visualRegressionReport/report.md; fi
+          echo "using report file: $REPORT_FILE"
           delimiter="$(openssl rand -hex 8)"
           echo "content<<${delimiter}" >> "${GITHUB_OUTPUT}"
-          echo "$(<visualRegressionReport/report.md)" >> "${GITHUB_OUTPUT}"
+          echo "$(<"$REPORT_FILE")" >> "${GITHUB_OUTPUT}"
           echo "${delimiter}" >> "${GITHUB_OUTPUT}"
 
       - name: Reset Commit Status
