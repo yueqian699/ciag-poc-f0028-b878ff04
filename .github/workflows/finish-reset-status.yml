@@ -1,0 +1,53 @@
+# PoC mirror of ant-design visual-regression-diff-finish.yml
+# (job download-visual-regression-report, step "Reset Commit Status").
+# Triggered by workflow_run of the PR-driven build workflow.
+# The flagged pattern is preserved: artifact-controlled content is
+# interpolated via ${{ toJSON(steps.report.outputs.content) }} directly
+# into the actions/github-script `script` input (template injection).
+name: Visual Regression Diff Finish PoC
+
+on:
+  workflow_run:
+    workflows: ["External PR Report Builder"]
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  download-visual-regression-report:
+    name: download visual-regression report
+    permissions:
+      actions: read # download artifacts produced by the triggering run
+      statuses: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: download report artifact
+        id: download_report
+        uses: actions/download-artifact@v4
+        with:
+          name: visual-regression-report
+          path: ./tmp
+
+      - name: unpack visual-regression report
+        id: report
+        run: |
+          mkdir ./visualRegressionReport
+          tar -xzf tmp/visualRegressionReport.tar.gz -C ./visualRegressionReport
+          echo "Uncompress Finished"
+          delimiter="$(openssl rand -hex 8)"
+          echo "content<<${delimiter}" >> "${GITHUB_OUTPUT}"
+          echo "$(<visualRegressionReport/report.md)" >> "${GITHUB_OUTPUT}"
+          echo "${delimiter}" >> "${GITHUB_OUTPUT}"
+
+      - name: Reset Commit Status
+        uses: actions/github-script@v7
+        if: ${{ steps.report.outcome == 'success' }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fullContent = `${{ toJSON(steps.report.outputs.content) }}`;
+            const hasVisualDiffSuccess = fullContent.includes('VISUAL_DIFF_SUCCESS');
+            const hasVisualDiffFailed = fullContent.includes('VISUAL_DIFF_FAILED');
+            console.log('report parsed: success=' + hasVisualDiffSuccess + ', failed=' + hasVisualDiffFailed);

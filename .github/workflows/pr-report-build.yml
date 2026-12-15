@@ -1,0 +1,37 @@
+# Models the PR-driven "Visual Regression Diff Build" workflow.
+# It runs on pull_request (unprivileged contributor event) and packages
+# PR-controlled checkout content into the `visual-regression-report`
+# artifact that the downstream finish workflow consumes.
+name: External PR Report Builder
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  build-report:
+    name: build PR report artifact
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout PR code
+        uses: actions/checkout@v4
+
+      - name: package PR-controlled report content
+        run: |
+          mkdir -p visualRegressionReport
+          if [ -f attacker-report.txt ]; then
+            # attacker (PR author) fully controls this file content
+            cp attacker-report.txt visualRegressionReport/report.md
+          else
+            echo "VISUAL_DIFF_SUCCESS" > visualRegressionReport/report.md
+          fi
+          tar -czf visualRegressionReport.tar.gz visualRegressionReport
+
+      - name: upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression-report
+          path: visualRegressionReport.tar.gz
