@@ -29,6 +29,8 @@ jobs:
         with:
           name: visual-regression-report
           path: ./tmp
+          run-id: ${{ github.event.workflow_run.id }}
+          repository: ${{ github.repository }}
 
       - name: unpack visual-regression report
         id: report
